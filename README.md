@@ -26,7 +26,7 @@ lint(open("prompt.txt").read())  # [(level, code, message), ...]
 
 ## Rules
 
-too-short, vague-word, no-output-format, no-role, possible-conflict, empty-placeholder, injection-pattern, long-sentence, no-ending. Rules are plain functions in `promptlint/__init__.py`; add your own.
+too-short, vague-word, no-output-format, no-role, possible-conflict, empty-placeholder, injection-pattern, long-sentence, no-ending. Rules are plain functions in `promptlint.py`; add your own.
 
 ## Test
 
