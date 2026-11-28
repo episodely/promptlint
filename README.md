@@ -10,6 +10,14 @@ $ echo "write some stuff about cities" | python -m promptlint
 [info] no-role: No role or audience given.
 ```
 
+## Install
+
+```
+pip install episodely-promptlint
+```
+
+Or copy `promptlint.py` into your project, it has no dependencies.
+
 ## Usage
 
 ```
