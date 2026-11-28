@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "episodely-promptlint"
+version = "0.1.0"
+description = "Lint LLM prompts for vague wording, missing output format and conflicting rules."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.8"
+authors = [{ name = "episodely" }]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+]
+
+[project.urls]
+Homepage = "https://github.com/episodely/promptlint"
+Issues = "https://github.com/episodely/promptlint/issues"
+
+[project.scripts]
+promptlint = "promptlint:main"
+
+[tool.setuptools]
+py-modules = ["promptlint"]
