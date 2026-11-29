@@ -25,7 +25,7 @@ python -m promptlint prompt.txt
 python -m promptlint prompt.txt --json     # for CI
 ```
 
-Exit code is 1 only for `error` level issues, so you can gate CI on it.
+Exit code is 1 only for `error` level issues, so you can gate CI on it. Bad input fails cleanly: a missing file, a directory or a non-UTF-8 file prints one line to stderr and exits 2, never a traceback. Files saved with a UTF-8 BOM are fine.
 
 ```python
 from promptlint import lint
