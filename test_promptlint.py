@@ -110,3 +110,62 @@ def test_stdin_text_stream(monkeypatch, capsys):
     monkeypatch.setattr("sys.stdin", __import__("io").StringIO("write stuff"))
     assert main([]) == 0
     assert "too-short" in capsys.readouterr().out
+
+# --- inline ignore comments (0.3.0) ---
+from promptlint import ignored_codes
+
+BASE = "Write some stuff about cities and make it better somehow."
+
+def codes(prompt):
+    return [c for _, c, _ in lint(prompt)]
+
+def test_ignore_one_code():
+    p = BASE + "\n<!-- promptlint: ignore vague-word -->\n"
+    assert "vague-word" not in codes(p)
+    assert "no-output-format" in codes(p)
+
+def test_ignore_several_codes_comma_and_space():
+    p = BASE + "\n<!-- promptlint: ignore vague-word, no-role no-output-format -->\n"
+    got = codes(p)
+    assert not {"vague-word", "no-role", "no-output-format"} & set(got)
+
+def test_ignore_hash_and_slash_comments():
+    assert "vague-word" not in codes(BASE + "\n# promptlint: ignore vague-word\n")
+    assert "vague-word" not in codes(BASE + "\n// promptlint: ignore vague-word\n")
+
+def test_ignore_is_case_insensitive():
+    p = BASE + "\n<!-- PROMPTLINT: IGNORE Vague-Word -->\n"
+    assert "vague-word" not in codes(p)
+
+def test_ignored_codes_helper():
+    assert ignored_codes("x\n<!-- promptlint: ignore a-b, c -->") == {"a-b", "c"}
+
+def test_no_directive_means_nothing_ignored():
+    assert ignored_codes(BASE) == set()
+
+def test_unknown_code_is_reported():
+    p = BASE + "\n<!-- promptlint: ignore no-such-rule -->\n"
+    got = codes(p)
+    assert "unknown-ignore-code" in got
+    assert "vague-word" in got            # a typo must not silently suppress everything
+
+def test_directive_must_end_the_line():
+    p = BASE + " <!-- promptlint: ignore vague-word --> trailing text\n"
+    assert "vague-word" in codes(p)
+
+def test_cli_ignore_comment(tmp_path, capsys):
+    from promptlint import main
+    f = tmp_path / "p.txt"
+    f.write_text(BASE + "\n# promptlint: ignore no-role\n", encoding="utf-8")
+    main([str(f)])
+    out = capsys.readouterr().out
+    assert "no-role" not in out and "vague-word" in out
+
+def test_cli_ignore_json(tmp_path, capsys):
+    import json
+    from promptlint import main
+    f = tmp_path / "p.txt"
+    f.write_text(BASE + "\n# promptlint: ignore vague-word\n", encoding="utf-8")
+    main([str(f), "--json"])
+    data = json.loads(capsys.readouterr().out)
+    assert "vague-word" not in [d["code"] for d in data]
