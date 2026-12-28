@@ -32,6 +32,18 @@ from promptlint import lint
 lint(open("prompt.txt").read())  # [(level, code, message), ...]
 ```
 
+## Ignoring a rule
+
+When a warning is deliberate, turn that rule off for the prompt with a comment anywhere in it:
+
+```
+<!-- promptlint: ignore vague-word -->
+# promptlint: ignore vague-word, no-role
+// promptlint: ignore no-ending
+```
+
+`<!-- -->`, `#` and `//` all work, the codes are comma or space separated, and the directive must end its line. Directive lines are not analysed as prompt text. A code that is not a real rule is reported as `unknown-ignore-code`, so a typo does not silently suppress everything.
+
 ## Rules
 
 too-short, vague-word, no-output-format, no-role, possible-conflict, empty-placeholder, injection-pattern, long-sentence, no-ending. Rules are plain functions in `promptlint.py`; add your own.
