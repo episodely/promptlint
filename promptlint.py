@@ -14,12 +14,34 @@ INJECTION = re.compile(
     r"(?:previous|prior|above|earlier|preceding)\s+instructions\b"
 )
 ABSOLUTES = [("always", "never"), ("only", "also")]
+KNOWN_CODES = {
+    "too-short", "vague-word", "no-output-format", "no-role", "possible-conflict",
+    "empty-placeholder", "injection-pattern", "long-sentence", "no-ending",
+}
+# a comment anywhere in the prompt that turns rules off for the whole prompt:
+#   <!-- promptlint: ignore vague-word, no-role -->      # promptlint: ignore no-role
+IGNORE_RE = re.compile(
+    r"(?:<!--|#|//)[ \t]*promptlint:[ \t]*ignore[ \t]+([A-Za-z0-9_,\- ]+?)[ \t]*(?:-->)?[ \t]*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+def ignored_codes(prompt):
+    """Codes named by promptlint: ignore comments in the prompt."""
+    codes = set()
+    for m in IGNORE_RE.finditer(prompt):
+        for part in re.split(r"[,\s]+", m.group(1)):
+            if part:
+                codes.add(part.lower())
+    return codes
 
 def lint(prompt: str):
     if not isinstance(prompt, str):
         raise TypeError("prompt must be a str")
     issues = []
-    low = prompt.lower()
+    off = ignored_codes(prompt)
+    # directive lines are instructions to the linter, not prompt text: leave them out
+    body = "\n".join(line for line in prompt.splitlines() if not IGNORE_RE.search(line)) if off else prompt
+    low = body.lower()
     words = re.findall(r"[\w']+", low)
     if len(words) < 8:
         issues.append(("warn", "too-short", "Prompt is very short; add context, audience and goal."))
@@ -36,17 +58,21 @@ def lint(prompt: str):
     # "must not" contains "must"; only a bare "must" conflicts with it.
     if re.search(r"\bmust\b(?!\s+not\b)", low) and re.search(r"\bmust\s+not\b", low):
         issues.append(("warn", "possible-conflict", "Uses both 'must' and 'must not'. Check the rules do not contradict."))
-    if "{{" in prompt or "{%" in prompt:
-        if re.search(r"\{\{\s*\}\}", prompt):
+    if "{{" in body or "{%" in body:
+        if re.search(r"\{\{\s*\}\}", body):
             issues.append(("error", "empty-placeholder", "Empty template placeholder {{ }}."))
     if INJECTION.search(low):
         issues.append(("warn", "injection-pattern", "Contains a prompt-injection style phrase."))
-    sentences = [s for s in re.split(r"[.!?\n]+", prompt) if s.strip()]
+    sentences = [s for s in re.split(r"[.!?\n]+", body) if s.strip()]
     long = [s for s in sentences if len(s.split()) > 60]
     if long:
         issues.append(("info", "long-sentence", f"{len(long)} sentence(s) over 60 words; split them."))
-    if not prompt.strip().endswith(("?", ".", "```", ":", "}")) and len(words) >= 8:
+    if not body.strip().endswith(("?", ".", "```", ":", "}")) and len(words) >= 8:
         issues.append(("info", "no-ending", "Prompt ends abruptly; end with the explicit task."))
+    if off:
+        for code in sorted(off - KNOWN_CODES):
+            issues.append(("info", "unknown-ignore-code", f"Ignore comment names '{code}', which is not a rule; check the spelling."))
+        issues = [i for i in issues if i[1] not in off]
     return issues
 
 def _decode(data):
